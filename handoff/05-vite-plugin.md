@@ -1,4 +1,4 @@
-# Handoff 05 — Vite plugin, game information and testing APIs
+# Handoff 05 — Vite plugin, game information, testing and Ink integration
 
 ## Objective
 
@@ -9,6 +9,10 @@ Use the actual Pixi’VN source as the reference, particularly vitePluginPixivn,
 References:
 - https://pixi-vn.com/start#vite-js-plugin
 - https://jsdocs.pixi-vn.com/pixi-vn/vite/interfaces/VitePluginPixivnOptions
+- https://github.com/DRincs-Productions/pixi-vn
+- https://github.com/DRincs-Productions/nqtr
+- https://github.com/DRincs-Productions/pixi-vn-ink
+- https://pixi-vn.com/nqtr
 
 ## Automatic ID type generation
 
@@ -26,7 +30,7 @@ Clearly distinguish static/configured game information from a running game's act
 
 ## Testing APIs for AI agents
 
-Provide development/testing APIs for inventory functionality, taking inspiration from the existing testing APIs in Pixi’VN. Inspect the actual Pixi’VN source and reuse its testing conventions, transport, lifecycle and integration mechanisms where applicable. Enable AI coding agents and other automated tools to interact with a running game and verify inventory behavior programmatically, without manual UI interaction.
+Provide development/testing APIs for inventory functionality, following the existing testing systems in Pixi’VN and NQTR. Inspect both source repositories, particularly Pixi’VN's Game.testing and NQTR's testing integration. Extend/reuse the existing testing system, registration conventions, transport and lifecycle rather than introducing an independent test server or runner. Enable AI coding agents and other automated tools to interact with a running game and verify inventory behavior programmatically, without manual UI interaction.
 
 Testing capabilities should cover:
 - Inspecting actual inventory quantities, balances, registered item definitions, shop stock, prices and mutable properties.
@@ -37,6 +41,16 @@ Testing operations must use the existing inventory namespace, item and shop APIs
 
 Document how AI agents can discover and call the testing APIs in the project's developer skills and documentation, including examples, input/output formats and how to verify results. Final endpoint names, schemas and implementation details remain the maintainer's responsibility after inspecting Pixi’VN.
 
+## Optional Ink integration module
+
+Provide a dedicated optional Ink integration module, following the pattern used by NQTR's Ink subpath and handler (`@drincs/nqtr/ink`). Inspect the actual NQTR and Pixi’VN Ink integration source to follow the same registration conventions and supported scripting mechanisms.
+
+Allow narrative authors to interact with inventory and shop functionality directly from .ink scripts using appropriate hashtag commands and query/variable integration, according to the existing Pixi’VN Ink conventions. Cover common operations such as adding/removing/transferring items and money, checking ownership and balances, unlocking items, purchasing/selling and triggering shop restocking. Reuse typed IDs where applicable and validate script arguments at runtime.
+
+The Ink module must delegate to the existing inventory, item and shop APIs, including their validation and atomic transaction guarantees. Do not duplicate storage, pricing or inventory logic, introduce a second scripting engine, or add Ink as a mandatory dependency of the core library. Ink and TypeScript must operate on the same game state and use the same Pixi’VN save integration.
+
+Provide the dedicated module as an optional package subpath analogous to NQTR's /ink export. The exact export/handler names, command syntax and supported queries are left to the maintainer after reviewing the reference source. Document setup, supported commands, examples and testing in the documentation, JSDoc where relevant and an Ink-oriented agent skill; follow NQTR's approach to helping AI agents author Ink scripts.
+
 ## Scope and acceptance
 
 - Generated item and shop IDs follow the same extensibility and typing conventions as Pixi’VN.
@@ -44,6 +58,9 @@ Document how AI agents can discover and call the testing APIs in the project's d
 - Development tools can query inventory-related game information.
 - AI agents can programmatically exercise inventory and shop behavior and inspect results through testing APIs consistent with Pixi’VN.
 - Testing APIs are unavailable in production and do not bypass gameplay validation.
+- The testing integration follows Pixi’VN and NQTR, reusing the existing testing infrastructure.
+- An optional dedicated Ink module follows NQTR's integration pattern and supports inventory/shop operations from Ink scripts without duplicating game state.
+- Core functionality remains usable without Ink; both Ink and TypeScript access the same inventory state.
 - The plugin coexists with the existing Pixi’VN Vite plugin.
 - Core inventory functionality remains usable without Vite.
 - Document plugin setup, options, information and testing APIs in relevant documentation, JSDoc and developer skills.
