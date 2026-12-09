@@ -1,4 +1,0 @@
-# Wallets and transactions
-Depends on 02. Support balances per owner, earning, spending and transferring funds. Allow explicit creation/removal of money for game rewards and sinks. Use exact monetary arithmetic (integer units are a candidate); reject invalid amounts and insufficient funds. Combine item and money changes atomically, validating all participants before committing. Expose useful failure information and committed-change notifications without exposing partially updated state.
-Acceptance: insufficient funds or inventory space never loses money or items; successful exchanges conserve funds except explicit sources/sinks; zero, negative, fractional and overflow inputs are tested according to the chosen currency rules.
-Open decisions: multiple currencies, ledger retention, error/event API and transaction implementation.
