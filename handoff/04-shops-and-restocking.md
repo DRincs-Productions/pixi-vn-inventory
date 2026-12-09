@@ -4,7 +4,7 @@
 
 Follow the same extensibility/registration model as Pixi’VN characters and item definitions. Expose Shop (public interface), ShopId (extensible typed identifier), ShopBaseModel (default extensible implementation), and RegisteredShops (registry). Support custom objects/classes satisfying the contract and extensions of the default model. Inspect Reldens merchant/trading features.
 
-The shop contract includes immutable id and name, mutable interest (commercial percentage), access to current money, an immutable product catalog mapping item IDs to target maximum quantities, and methods for querying stock and prices, buying/selling and restocking. Stock and money always come from inventory, never duplicate them in shop instances.
+The shop contract includes immutable id and name, mutable interest (commercial percentage), access to current money, an immutable product catalog mapping item IDs to target maximum quantities, and methods for querying stock and prices, buying/selling and restocking. Stock and money always come from inventory, never duplicate them in shop instances. Shop APIs must internally call the lowercase inventory namespace for all stock and balance reads, preflight checks and mutations. Shop models supply only shop-specific rules, catalog, pricing and replenishment decisions; do not introduce a parallel wallet, inventory, validation or transaction implementation.
 
 The catalog is static during gameplay; it changes only with developer/game updates. Do not expose a gameplay API to mutate the catalog. Actual stock is separate from target stock.
 
@@ -49,7 +49,7 @@ Provide the following capabilities on Shop and the default model (final signatur
 
 ## Trading
 
-The default shop buys only catalog items and must not purchase above its target quantity. Shop sales require available stock. Locked and non-tradable items cannot be traded; locked items are hidden in normal product listings. Validate owner/item registration, availability, balances, quantities, uniqueness, item-level maxStack and applicable catalog limits. Reject invalid/self transactions and perform the entire money-and-item exchange atomically via inventory's shared validated state. Batch trades must be all-or-nothing. Preflight checks must not alter state. Custom shop implementations remain subject to the same inventory constraints.
+The default shop buys only catalog items and must not purchase above its target quantity. Shop sales require available stock. Locked and non-tradable items cannot be traded; locked items are hidden in normal product listings. Validate owner/item registration, availability, balances, quantities, uniqueness, item-level maxStack and applicable catalog limits. Reject invalid/self transactions and perform the entire money-and-item exchange atomically via inventory.transaction and the existing inventory APIs as defined in handoff 03. Batch trades must be all-or-nothing. Preflight checks must not alter state. Custom shop implementations remain subject to the same inventory constraints.
 
 ## Restocking
 
@@ -58,7 +58,7 @@ Provide an overridable restock method for each shop. Its goal is to bring actual
 1. Determine shortages (target minus actual quantity, bounded by item maxStack and global uniqueness).
 2. Exclude locked/non-tradable items, fulfilled targets and unique items already present anywhere in the game.
 3. Select eligible affordable items with controlled randomness, favoring greater relative shortages by default.
-4. Purchase stock at current item.value using actual available money; debit and add stock atomically.
+4. Purchase stock at current item.value using actual available money; debit and add stock atomically through inventory.transaction and its existing money/item APIs.
 5. Repeat until targets are met or no eligible product can be afforded. Ensure termination, including zero-cost/invalid-value cases.
 
 Minimum cash reserve is always zero: the shop may spend all its money, but never go negative. No configurable minimum reserve. Do not create free stock during replenishment. Respect stock targets, item quantity limits and global uniqueness. Rerun validation before changes. A default algorithm should be testable with controlled randomness; keep selection/restock behavior extensible, without adding custom pricing for now. Specify deterministic save/rollback behavior where randomness is involved.
@@ -83,7 +83,8 @@ Persist interest and actual stock/balances through the shared Pixi’VN save int
 - Initial money/items apply once and never overwrite a restored or depleted shop.
 - Default prices and rounding follow the documented standard policy.
 - Catalog-only purchasing, target limits, unlocked/tradable rules, unique and maxStack are enforced.
-- Single and batch trades commit atomically or leave all state unchanged.
+- Single and batch trades commit atomically or leave all state unchanged, using the inventory namespace's transaction API.
+- Shop reads, checks and mutations delegate to inventory; no duplicate inventory or wallet implementation.
 - Restocking spends available money toward targets, respects all limits and uses a zero minimum reserve.
 - Global replenishment honors individual overrides; no internal scheduler.
 - Save/load/rollback do not duplicate money or items.
