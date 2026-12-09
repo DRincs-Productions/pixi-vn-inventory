@@ -1,0 +1,4 @@
+# Shops and pricing
+Depends on 02 and 03. A shop owns stock and funds. Support player purchases and sales, configurable accepted items, prices, stock limits and supplier costs. Track revenue, cost of goods sold and gross profit separately from cash. Shop selling price must exceed applicable acquisition cost (including items bought from players); reject or reprice transactions that would violate the configured positive margin. A purchase from a player is an investment, not realized profit. Do not imply guaranteed net profit if operating expenses exist.
+Acceptance: player buys 2 units at 10 each with unit cost 6: cash rises 20, stock falls 2, gross profit rises 8; insufficient cash/stock/capacity causes no mutation. Test player resale, price rounding and mixed acquisition costs.
+Open decisions: cost basis (FIFO/weighted average), pricing policy, fees and whether shops buy unlimited quantities.
