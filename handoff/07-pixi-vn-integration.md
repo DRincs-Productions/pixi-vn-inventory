@@ -1,0 +1,4 @@
+# Pixi’VN integration
+Depends on core state; define time contract early for 06. Inspect the supported Pixi’VN version and its actual storage, save/restore, rollback and time APIs before selecting integration points. Pixi’VN or the host game supplies game time; this library must not own a competing clock. Persist mutable inventory, wallets, equipment, shop accounting and restock checkpoints. Keep runtime callbacks and item definitions reconstructible without serializing functions. Restore atomically and avoid replaying side effects. Keep rendering optional.
+Acceptance: save/load round trip preserves state; rollback restores money, items and restock checkpoint together; new game resets state; repeated initialization does not duplicate subscriptions; browser integration test passes.
+Open decisions: storage adapter, versioned schema/migrations, rollback semantics and supported Pixi’VN versions.
