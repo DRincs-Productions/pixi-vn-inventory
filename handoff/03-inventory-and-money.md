@@ -74,6 +74,24 @@ https://pixi-vn.com/start/save#custom-save-data
 
 Save quantities, balances and relevant initialization state by owner/item ID; restore atomically and support rollback and new-game initialization. Pixi’VN owns the save lifecycle and general infrastructure; use its documented custom save data mechanism, not independent saving, migration, rollback or event infrastructure. Validate restored inventory state, including hidden stock and global uniqueness.
 
+
+### Restore order when a story update invalidates a saved step
+
+If inventory state lives outside Pixi’VN’s built-in storage, register export and restore hooks for both the whole save and individual history steps: `Game.addOnExportGameState`, `Game.addOnRestoreGameState`, `Game.addOnExportGameStepState`, and `Game.addOnRestoreGameStepState`. Export detached snapshots and use the same validated, atomic restore logic for both. Register the whole-save restore that assigns authoritative inventory state at the **default timing** (omit the timing option).
+
+Verified against the Pixi’VN v1.10.3 engine with simulated external inventory: when the saved story step no longer exists in the updated story, Pixi’VN rewinds to the latest valid step and restores its historical snapshot. At default timing, the whole-save snapshot is applied first and the historical snapshot wins. With `{ timing: "after" }`, the whole-save handler receives the original, newer snapshot after the rewind and can overwrite the restored inventory even though the story has moved back. Both timings restored the purchase when the story was unchanged, so an ordinary save/load test does not catch this. If post-navigation UI work is needed, keep it separate from assignment of authoritative inventory state.
+
+References: [whole-save restore order](https://github.com/DRincs-Productions/pixi-vn/blob/v1.10.3/src/index.ts#L592-L613), [historical step application](https://github.com/DRincs-Productions/pixi-vn/blob/v1.10.3/src/index.ts#L655-L677).
+
+### Acceptance test: load a purchase save after a story update
+
+1. Run a small story in the real Pixi’VN engine. Advance through two setup steps to a purchase step. Before purchase, the player has 100 coins and no apples; the shop has 2 apples and 0 coins.
+2. Buy one apple for 12 coins through the public shop API, which delegates to the inventory transaction API. Save with Pixi’VN. Confirm the player has 88 coins and 1 apple, and the shop has 1 apple and 12 coins.
+3. Load that save without changing the story. Confirm the story resumes at the purchase step with the post-purchase inventory and balances, without running the purchase again.
+4. Load the same save after replacing only the purchase step, leaving the preceding steps unchanged. Confirm the story rewinds to the step just before purchase and that the player and shop both return to their pre-purchase values. Neither purchase, initialization nor restock should run during the restore.
+
+The engine probe used simulated state; rerun this test against the implemented Inventory and Shop APIs before marking the integration complete.
+
 ## Developer guidance — character convenience properties
 
 Do not modify Pixi’VN's character interfaces or require consumers to add properties. In the library documentation, examples, relevant JSDoc and developer/AI-agent skills, recommend that users optionally extend their own character interface/model with a money property backed by inventory. Example (adapt to actual Pixi’VN signatures):
