@@ -1,4 +1,0 @@
-# Dynamic restocking
-Depends on 05 and the time contract in 07. Shops can replenish every configurable number of in-game days using available cash and a configurable share of realized profit. Recover sold inventory cost plus reinvested profit where appropriate, subject to cash, supplier cost, stock limits and optional reserves. Never create stock for free unless explicitly configured. Track last processed period and avoid double processing. Define deterministic catch-up when multiple periods elapse; no wall-clock scheduler.
-Acceptance: 15 units sold at 10 with cost 6 yield 150 revenue and 60 gross profit; at 80% reinvestment, illustrative budget is 138, buying up to 23 units at 6 if cash/capacity allow. Repeated same-period update does nothing; skipped days and save/restore do not duplicate restocks. No negative cash or stock.
-Open decisions: supplier availability, budget carryover, demand weighting, initial funding, NPC purchases and catch-up limits.
