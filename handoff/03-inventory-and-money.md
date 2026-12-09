@@ -31,6 +31,7 @@ The following names describe the agreed API surface; final signatures and return
 | Money | getMoney, hasMoney, addMoney, removeMoney, setMoney, transferMoney, clearMoney |
 | Preflight | canAddItem, canAddItems, canRemoveItem, canRemoveItems, canTransferItem, canTransferItems, getAvailableCapacity (remaining allowed quantity of an item) |
 | Queries and statistics | findOwners, getTotalQuantity, getTotalMoney, getItemCount, getDistinctItemCount, getTotalValue (current reference value of owned items), getNetWorth (balance plus item value) |
+| Custom transactions | transaction (group multiple inventory operations into one atomic commit) |
 | Management and validation | clear, clearAll, transferAll (money and items together), validate, validateAll |
 
 Support filters for getItems: tradable true/false, unique true/false, combinations, and custom predicates using registered definitions and their custom properties. No filter returns all normally visible items. Locked items must not appear in ordinary public item listings or snapshots; public item queries and statistics that expose locked stock must follow a documented consistent visibility policy. Internal validation, accounting and persistence must always include hidden stock. Explicit trusted state/integrity inspection must not bypass mutation validation.
@@ -45,6 +46,23 @@ Enforce unique globally and maxStack per inventory on all paths, including batch
 
 Validate entire batches and both ends of a transfer before committing. Money and item changes in shop transactions must share an atomic commit boundary; no partial debit, credit or stock change. Reject invalid operations without altering state or creating inventories. Detect and report existing corruption rather than silently deleting items. Make failed-operation diagnostics useful and document the error convention.
 
+## Custom transactions
+
+Expose an atomic transaction API through the lowercase inventory namespace. Developers must be able to combine item and money operations across multiple owners in one transaction, without implementing separate crafting, reward or quest systems. Illustrative usage (final signature and error convention are left to the maintainer):
+
+```ts
+inventory.transaction(() => {
+  inventory.removeItem("player", "iron", 3);
+  inventory.removeItem("player", "wood", 2);
+  inventory.removeMoney("player", 50);
+  inventory.addItem("player", "sword", 1);
+});
+```
+
+All operations must see the transaction's staged state and use the same validation rules as standalone operations. Commit only when the entire transaction succeeds. A failed operation (including a failure returned rather than thrown) or an exception must abort the whole transaction, leaving balances, quantities and lazy initialization unchanged. Emit notifications only after the successful commit using the existing Pixi’VN integration conventions. Define the handling of nested transactions and asynchronous callbacks explicitly; a synchronous API is sufficient initially. The atomicity guarantee applies to inventory state, not arbitrary external side effects in the callback.
+
+Shop operations, including purchases, sales and restocking, must internally delegate to this namespace and use its transaction mechanism for combined money/item changes. Do not duplicate storage, wallet logic, validation or transaction machinery in shop models.
+
 ## Events
 
 Provide notifications through inventory for committed item and money changes, inventory creation/removal and restoration. Inspect Pixi’VN event conventions before finalizing event API names. Notify only after successful commits and expose consistent state, never intermediate transaction state.
@@ -54,7 +72,7 @@ Provide notifications through inventory for committed item and money changes, in
 Follow handoff 01 and Pixi’VN custom save data:
 https://pixi-vn.com/start/save#custom-save-data
 
-Save quantities, balances and relevant initialization state by owner/item ID; restore atomically and support rollback and new-game initialization. No independent save system. Validate restored state, including hidden stock and global uniqueness.
+Save quantities, balances and relevant initialization state by owner/item ID; restore atomically and support rollback and new-game initialization. Pixi’VN owns the save lifecycle and general infrastructure; use its documented custom save data mechanism, not independent saving, migration, rollback or event infrastructure. Validate restored inventory state, including hidden stock and global uniqueness.
 
 ## Developer guidance — character convenience properties
 
@@ -79,6 +97,8 @@ An optional items getter may similarly delegate to inventory.getItems. Do not ke
 - All agreed capabilities are available via lowercase inventory with typed IDs.
 - Filtering, hidden stock rules, global uniqueness and per-owner limits work.
 - Failed mutations and batches leave state unchanged; atomic transfers conserve assets.
+- Custom transactions commit all changes together, or roll back all changes on failure/exception, with no intermediate notifications or newly created entries on failure.
+- Shop transactions reuse the inventory namespace and its atomic operations.
 - Snapshots do not permit bypassing validation.
 - Events reflect committed state and save/load/rollback preserve inventory state.
 
