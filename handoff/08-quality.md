@@ -1,0 +1,4 @@
+# Tests and release readiness
+Depends on all preceding handoffs. Add unit tests for invariants, integration tests for trade/restock/save/rollback, and browser compatibility checks. Include randomized sequences of inventory and wallet operations to check conservation and nonnegative balances. Verify failure atomicity and event ordering. Document examples for item registration, inventory transfer, earning money, buying/selling and periodic restock. Audit copied code notices and dependency licenses before publishing. Document public API and supported versions after maintainer chooses architecture.
+Acceptance: all agreed tests pass, no mandatory UI/server/database dependency, reproducible build, verified package contents and required attribution. Mark TODO tasks complete only with evidence.
+Open decisions: test runner, packaging, CI, release version and performance targets.
