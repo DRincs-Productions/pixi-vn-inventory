@@ -1,6 +1,15 @@
-# @drincs/pixi-vn-inventory
+# Inventory, money and shops for Pixi’VN
 
-Items, inventories, money and shops for [Pixi'VN](https://pixi-vn.web.app/) games.
+<p align="left">
+  <a href="https://www.npmjs.com/package/@drincs/pixi-vn-inventory" rel="noopener noreferrer nofollow"><img src="https://img.shields.io/npm/v/@drincs/pixi-vn-inventory?label=version" alt="npm version"></a>
+  <a href="https://www.npmjs.com/package/@drincs/pixi-vn-inventory" rel="noopener noreferrer nofollow"><img src="https://img.shields.io/npm/dm/@drincs/pixi-vn-inventory" alt="npm downloads per month"></a>
+  <a target="_blank" href="https://www.jsdelivr.com/package/npm/@drincs/pixi-vn-inventory" rel="noopener noreferrer nofollow"><img alt="jsDelivr hits (npm)" src="https://img.shields.io/jsdelivr/npm/hm/@drincs/pixi-vn-inventory?logo=jsdeliver"></a>
+  <a href="https://www.npmjs.com/package/@drincs/pixi-vn-inventory" rel="noopener noreferrer nofollow"><img alt="NPM License" src="https://img.shields.io/npm/l/@drincs/pixi-vn-inventory"></a>
+  <a target="_blank" href="https://discord.gg/E95FZWakzp" rel="noopener noreferrer nofollow"><img alt="Discord" src="https://img.shields.io/discord/1263071210011496501?color=7289da&label=discord"></a>
+</p>
+
+`@drincs/pixi-vn-inventory` adds items, inventories, money and shops to
+[Pixi’VN](https://pixi-vn.web.app/) games.
 
 - Register items (plain objects, your own classes or `ItemBaseModel`) with categories and limits
   (`unique`, `maxStack`, `tradable`, `unlocked`).
