@@ -65,6 +65,16 @@ Provide the following capabilities on Shop and the default model (final signatur
 - money: current balance from inventory.
 - restock: overridable replenishment behavior.
 
+## Developer-defined shop filters and eligibility
+
+Shop listing APIs must accept an optional developer-defined predicate in addition to the built-in catalog, category, unlocked, tradable and availability filters. Evaluate the custom predicate against eligible products (with access to the registered item definition and its custom properties). It may only further restrict the built-in results; it must never make an otherwise ineligible item available. The predicate must not modify inventory state. Support applying the same predicate to every shop without duplicating game-specific rules.
+
+For example, a game may extend ItemBaseModel with a requiredLevel property and filter shop.getItems results using the current player's level. The library must not define character levels, reputation, quest progression, or other game-specific requirements.
+
+A listing filter is for presentation and does not by itself enforce purchase eligibility when buy/sell is called directly. For hard restrictions, document how to extend the shop model with custom commercial eligibility checks, shared through a developer-defined base shop class where appropriate. Apply custom eligibility consistently to preflight and committed single/batch trades, in addition to (never instead of) all mandatory built-in checks. Shop operations must still delegate to the inventory namespace and its transaction mechanism.
+
+Document this pattern in the library's developer/AI-agent skill, public documentation, examples and relevant JSDoc. Explain how to reuse one predicate across all shops, when to use a custom validation rule rather than a display filter, and why game-specific mechanics should remain in the host game. Use actual implemented API signatures in the published examples.
+
 ## Trading
 
 The default shop buys only effective-catalog items and must not purchase above its target quantity. Shop sales require available stock and effective-catalog eligibility. Locked and non-tradable items cannot be traded; locked items are hidden in normal product listings. Validate owner/item registration, availability, balances, quantities, uniqueness, item-level maxStack and applicable catalog limits. Reject invalid/self transactions and perform the entire money-and-item exchange atomically via inventory.transaction and the existing inventory APIs as defined in handoff 03. Batch trades must be all-or-nothing. Preflight checks must not alter state. Custom shop implementations remain subject to the same inventory constraints.
@@ -104,6 +114,7 @@ Persist interest, all mutable category-related shop settings and actual stock/ba
 - Initial money/items apply once and never overwrite a restored or depleted shop.
 - Default prices and rounding follow the documented standard policy.
 - Effective-catalog-only trading, target limits, unlocked/tradable rules, unique and maxStack are enforced.
+- Custom listing predicates only narrow built-in results; custom commercial eligibility is enforced at preflight and commit when configured, including batch trades.
 - Single and batch trades commit atomically or leave all state unchanged, using the inventory namespace's transaction API.
 - Shop reads, checks and mutations delegate to inventory; no duplicate inventory or wallet implementation.
 - Restocking spends available money toward targets, respects all limits and uses a zero minimum reserve.
