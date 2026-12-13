@@ -1,25 +1,110 @@
-# Pixi’VN Library Template (tsup + Vitest)
+# @drincs/pixi-vn-inventory
 
-This is a template repository for creating visual novel libraries using PixiJS, bundled with `tsup` and tested with `Vitest`. It provides a basic structure to get you started quickly with your own Pixi’VN library.
+Items, inventories, money and shops for [Pixi'VN](https://pixi-vn.web.app/) games.
 
-## Features
+- Register items (plain objects, your own classes or `ItemBaseModel`) with categories and limits
+  (`unique`, `maxStack`, `tradable`, `unlocked`).
+- Give, take and move items and money between characters and shops with validated, atomic
+  operations and `inventory.transaction`.
+- Shops with an explicit catalog, category rules, commercial percentages, buy/sell prices and
+  random restocking.
+- Saves, go-back and new game handled through Pixi'VN hooks.
+- Ink hashtag commands and variables (`@drincs/pixi-vn-inventory/ink`).
+- Vite plugin with generated ID types, dev endpoints and a `window.inventory` testing bridge
+  (`@drincs/pixi-vn-inventory/vite`).
 
-- TypeScript support for type safety and modern JavaScript features.
-- Bundling with `tsup` for efficient and optimized builds.
-- Testing with `Vitest` for reliable and maintainable code.
-- Pre-configured scripts for building and testing your library.
-- Post-build script to replace Pixi.js imports with Pixi’VN compatible imports.
-- Ready-to-use `package.json` with essential dependencies and configurations.
-- Example source files to demonstrate library structure and usage.
-- GitHub Actions workflow for automated testing on push and pull requests.
-- ESLint configuration for maintaining code quality and consistency.
-- Prettier configuration for consistent code formatting.
-- .gitignore file to exclude unnecessary files from version control.
-
-## How build
-
-To build the library, run the following command:
+## Install
 
 ```bash
-bun run build
+npm install @drincs/pixi-vn-inventory
 ```
+
+`@drincs/pixi-vn` is required. `@drincs/pixi-vn-ink` and `zod` are needed only for `/ink`; `vite`
+only for `/vite`.
+
+## Quick start
+
+```ts
+import {
+    inventory,
+    ItemBaseModel,
+    RegisteredItems,
+    RegisteredShops,
+    ShopBaseModel,
+} from "@drincs/pixi-vn-inventory";
+
+RegisteredItems.add([
+    new ItemBaseModel("apple", { name: "Apple", value: 10, categories: ["food"] }),
+    new ItemBaseModel("sword", {
+        name: "Sword",
+        value: 120,
+        unique: true,
+        categories: ["weapons"],
+    }),
+]);
+
+RegisteredShops.add(
+    new ShopBaseModel("market", {
+        name: "Market",
+        initialMoney: 1000,
+        products: { apple: 100 },
+        initialItems: { apple: 20 },
+        categoryInterests: { food: 10 },
+    }),
+);
+
+inventory.addMoney("mc", 100); // "mc" is a registered Pixi'VN character
+RegisteredShops.get<ShopBaseModel>("market")!.buy("mc", "apple", 2);
+inventory.getItems("mc", { categories: ["food"] });
+```
+
+Every mutation returns `{ success: true }` or `{ success: false, code, message, details }` and
+changes nothing when it fails.
+
+Detailed guides (written for AI coding agents, useful to humans too) are in [skills/](skills/):
+start from [skills/getting-started/SKILL.md](skills/getting-started/SKILL.md).
+
+## Rules and policies
+
+- **Owners**: inventory owners are registered characters and registered shops. A shop ID must not
+  be a character ID.
+- **Storage**: one global state keyed by owner ID. Empty inventories (no money, no items) are
+  removed. Reads never create inventories.
+- **Money**: non-negative safe integers.
+- **Limits**: `unique` means one unit in the whole game; `maxStack` limits one inventory. A state
+  that already breaks a limit can be repaired but never made worse.
+- **Locked items** (`unlocked: false`): kept in inventories, hidden from listings, snapshots and
+  statistics unless `includeLocked: true`; reads by ID still see them; never traded or restocked.
+- **Transactions**: synchronous, all or nothing; nested transactions join the outer one; an
+  exception rolls back and is re-thrown.
+- **Prices**: with `i` = the highest matching category percentage, else the shop percentage (default
+  20): buy `ceil(V × (1 + i/100))`, sell `floor(V × (1 − i/100))` (≥ 0), restock cost `ceil(V)`.
+- **Catalog**: explicit `products` plus `includedCategories`, minus `excludedCategories`
+  (exclusions win). Target: explicit product target, else the highest matching `categoryTargets`,
+  else 0.
+- **Shop initialization**: initial money and items apply once per game, the first time the shop
+  inventory is used; loading a save never re-initializes or restocks.
+- **Restock**: one unit at a time, weighted by the relative shortage, paid with the shop's money,
+  in one transaction. Pass a seeded `random` (`createSeededRandom(seed)`) for reproducible results.
+- **Saves**: item and shop runtime properties and all inventories are saved, rewound and reset with
+  the game. A save that breaks the current definitions is rejected (`inventory.restorePolicy =
+  "strict"`, default) or loaded with warnings (`"report"`).
+
+## Development
+
+```bash
+bun install
+bun run test        # Vitest
+bun run check       # Biome
+bun run build       # tsup
+bun run skills:validate
+```
+
+The [playground/](playground/) is a small React app to try the library in the browser:
+`bun run playground:install`, then `bun run playground:dev`.
+
+## Acknowledgements
+
+Some ideas (structured error codes with data, quantity limits) were inspired by
+[Reldens items](https://github.com/damian-pastorini/reldens-items) (MIT license), reviewed at
+revision `be63a01e2e7276d6c3c322fbf5bf6068f9c21d74`. No code was copied from it.

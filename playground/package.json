@@ -4,19 +4,19 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "dependencies": {
-    "@drincs/pixi-vn": "^1.10.3",
-    "@tanstack/react-query": "latest",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "@drincs/pixi-vn": "^1.10.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@vitejs/plugin-react": "^4.3.0",
-    "vite": "^5.4.0"
+    "@vitejs/plugin-react": "latest",
+    "vite": "^8.0.10"
   }
 }

@@ -3,7 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>playground</title>
+    <title>Pixi'VN Inventory playground</title>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; background: #f4f4f7; color: #222; }
+      .app { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(420px, 1.3fr); gap: 12px; padding: 12px; }
+      .column { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+      section { background: #fff; border-radius: 8px; padding: 10px 14px; box-shadow: 0 1px 2px #0002; }
+      h2 { font-size: 16px; margin: 4px 0 8px; display: flex; gap: 8px; align-items: center; }
+      .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+      .muted { color: #777; font-size: 13px; }
+      .money { font-weight: normal; font-size: 14px; }
+      .dialogue { min-height: 2.5em; background: #eef; padding: 8px; border-radius: 6px; margin: 0 0 6px; }
+      .result { min-height: 1.2em; font-size: 13px; }
+      table { border-collapse: collapse; width: 100%; font-size: 13px; }
+      th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid #eee; }
+      input[type="number"] { width: 64px; }
+      ul { margin: 4px 0; padding-left: 18px; }
+      .log { font-size: 12px; max-height: 180px; overflow: auto; padding-left: 20px; }
+      button { cursor: pointer; }
+    </style>
   </head>
   <body>
     <div id="root"></div>
