@@ -34,7 +34,7 @@ The following names describe the agreed API surface; final signatures and return
 | Custom transactions | transaction (group multiple inventory operations into one atomic commit) |
 | Management and validation | clear, clearAll, transferAll (money and items together), validate, validateAll |
 
-Support filters for getItems: tradable true/false, unique true/false, combinations, and custom predicates using registered definitions and their custom properties. No filter returns all normally visible items. Locked items must not appear in ordinary public item listings or snapshots; public item queries and statistics that expose locked stock must follow a documented consistent visibility policy. Internal validation, accounting and persistence must always include hidden stock. Explicit trusted state/integrity inspection must not bypass mutation validation.
+Support filters for getItems: tradable true/false, unique true/false, category aliases (one or multiple), combinations, and custom predicates using registered definitions and their custom properties. For category filters, support matching any requested alias and, where useful, all requested aliases; define the filter signature and matching mode explicitly. Return each matching item once regardless of how many aliases match. Resolve current item categories from RegisteredItems; do not copy aliases into ownership state. No filter returns all normally visible items. Locked items must not appear in ordinary public item listings or snapshots; public item queries and statistics that expose locked stock must follow a documented consistent visibility policy. Internal validation, accounting and persistence must always include hidden stock. Explicit trusted state/integrity inspection must not bypass mutation validation.
 
 Preflight queries must never mutate state. Mutations must revalidate even if a preflight was already performed. Snapshots must not expose writable references to internal inventory state.
 
@@ -113,7 +113,7 @@ An optional items getter may similarly delegate to inventory.getItems. Do not ke
 
 - Unused owners and reads create no entries.
 - All agreed capabilities are available via lowercase inventory with typed IDs.
-- Filtering, hidden stock rules, global uniqueness and per-owner limits work.
+- Filtering, including multiple category aliases without duplicate results, hidden stock rules, global uniqueness and per-owner limits work.
 - Failed mutations and batches leave state unchanged; atomic transfers conserve assets.
 - Custom transactions commit all changes together, or roll back all changes on failure/exception, with no intermediate notifications or newly created entries on failure.
 - Shop transactions reuse the inventory namespace and its atomic operations.
