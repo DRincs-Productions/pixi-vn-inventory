@@ -99,21 +99,35 @@ start from [skills/getting-started/SKILL.md](skills/getting-started/SKILL.md).
   the game. A save that breaks the current definitions is rejected (`inventory.restorePolicy =
   "strict"`, default) or loaded with warnings (`"report"`).
 
-## Development
+## Agent Skills
 
-```bash
-bun install
-bun run test        # Vitest
-bun run check       # Biome
-bun run build       # tsup
-bun run skills:validate
+Pixi’VN Inventory ships a set of [Agent Skills](https://www.skills.sh/) that teach AI coding assistants how to correctly use each part of the library. When a project uses Pixi’VN with ink, the skills prefer ink (hashtag commands such as `# add item`, `# buy item`, `# restock shop`) over TypeScript labels.
+
+**Codex**:
+
+```npm
+npx skills@latest add DRincs-Productions/pixi-vn-inventory@latest --skill '*' --agent codex -g -y
 ```
 
-The [playground/](playground/) is a small React app to try the library in the browser:
-`bun run playground:install`, then `bun run playground:dev`.
+**Claude Code**:
 
-## Acknowledgements
+```npm
+npx skills@latest add DRincs-Productions/pixi-vn-inventory@latest --skill '*' --agent claude-code -g -y
+```
 
-Some ideas (structured error codes with data, quantity limits) were inspired by
-[Reldens items](https://github.com/damian-pastorini/reldens-items) (MIT license), reviewed at
-revision `be63a01e2e7276d6c3c322fbf5bf6068f9c21d74`. No code was copied from it.
+**Other agents (Universal)**:
+
+```npm
+npx skills@latest add DRincs-Productions/pixi-vn-inventory@latest --skill '*' --agent universal -g -y
+```
+
+Available skills:
+
+- `getting-started` (skill `pixi-vn-inventory`) — the index of the skill set: skill map, installation, the Vite plugin, the ink handler, custom item and shop classes
+- `items` — item definitions, categories and properties that change during play
+- `inventory` — giving, taking and moving items and money, reads, transactions, events and validation
+- `shops` — catalogs, category rules, prices, trading, game-specific trade rules and restocking
+- `ink` — every inventory hashtag command and variable for `.ink` files
+- `testing` — the `window.inventory` bridge to inspect and drive a running game
+
+Install them together with the [Pixi’VN](https://github.com/DRincs-Productions/pixi-vn) and [Pixi’VN ink](https://github.com/DRincs-Productions/pixi-vn-ink) skills.
