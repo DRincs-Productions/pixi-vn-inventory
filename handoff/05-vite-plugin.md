@@ -52,6 +52,10 @@ The Ink module must delegate to the existing inventory, item and shop APIs, incl
 
 Provide the dedicated module as an optional package subpath analogous to NQTR's /ink export. The exact export/handler names, command syntax and supported queries are left to the maintainer after reviewing the reference source. Document setup, supported commands, examples and testing in the documentation, JSDoc where relevant and an Ink-oriented agent skill; follow NQTR's approach to helping AI agents author Ink scripts.
 
+## Developer and AI-agent skill guidance
+
+Include the custom shop filtering and commercial eligibility pattern from handoff 04 in the library's skill. Show how a developer or AI agent can use custom item/character properties (for example requiredLevel and player level) to filter the products offered by all shops without adding game-specific mechanics to the core library. Explain that listing filters are presentation-only, and that hard trading restrictions need custom eligibility checks that preserve the built-in validation and inventory transactions. Provide an example using the actual public API and a reusable predicate or shared custom shop base model.
+
 ## Scope and acceptance
 
 - Generated item and shop IDs follow the same extensibility and typing conventions as Pixi’VN.
