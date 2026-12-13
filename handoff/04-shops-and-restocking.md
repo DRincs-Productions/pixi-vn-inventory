@@ -4,9 +4,9 @@
 
 Follow the same extensibility/registration model as Pixi’VN characters and item definitions. Expose Shop (public interface), ShopId (extensible typed identifier), ShopBaseModel (default extensible implementation), and RegisteredShops (registry). Support custom objects/classes satisfying the contract and extensions of the default model. Inspect Reldens merchant/trading features.
 
-The shop contract includes immutable id and name, mutable interest (commercial percentage), access to current money, an immutable product catalog mapping item IDs to target maximum quantities, and methods for querying stock and prices, buying/selling and restocking. Stock and money always come from inventory, never duplicate them in shop instances. Shop APIs must internally call the lowercase inventory namespace for all stock and balance reads, preflight checks and mutations. Shop models supply only shop-specific rules, catalog, pricing and replenishment decisions; do not introduce a parallel wallet, inventory, validation or transaction implementation.
+The shop contract includes immutable id and name, mutable interest (commercial percentage), access to current money, an immutable explicit product catalog mapping item IDs to target maximum quantities, mutable category inclusion/exclusion rules, mutable category-specific commercial percentages, and methods for querying stock and prices, buying/selling and restocking. Stock and money always come from inventory, never duplicate them in shop instances. Shop APIs must internally call the lowercase inventory namespace for all stock and balance reads, preflight checks and mutations. Shop models supply only shop-specific rules, catalog, pricing and replenishment decisions; do not introduce a parallel wallet, inventory, validation or transaction implementation.
 
-The catalog is static during gameplay; it changes only with developer/game updates. Do not expose a gameplay API to mutate the catalog. Actual stock is separate from target stock.
+The explicit item-ID catalog and its target quantities remain static during gameplay and change only with developer/game updates. Category-related properties are the exception: inclusion/exclusion rules, category-specific percentages and any category-specific target configuration are mutable and persistent. The effective catalog is resolved dynamically from these rules and current item categories. Actual stock is separate from target stock.
 
 ## Initialization
 
@@ -25,15 +25,32 @@ RegisteredShops.add([market]);
 
 Validate initial balances, quantities, catalog IDs, targets, item constraints and ownership collisions. Apply initial values only once per new game or appropriate new shop initialization, not on ordinary registration or when restoring a saved inventory. Do not reinitialize a shop merely because it spent its money or sold all stock. Persist initialization information where required. Catalog changes between game versions need a documented compatibility policy; do not silently erase owned stock.
 
+## Category-based catalog rules
+
+Support including and excluding products by category aliases, in addition to the static explicit item-ID catalog. Proposed property names are includedCategories and excludedCategories; the maintainer chooses the final signatures.
+
+- An item is eligible for the effective catalog if it is explicitly listed or belongs to at least one included category.
+- An item belonging to any excluded category is ineligible, even if it matches another included category or is explicitly listed. Exclusions take precedence.
+- An item with multiple matching categories appears only once. Use its registered ID as the stock identity.
+- All existing unlocked, tradable, unique and maxStack constraints still apply. Category matching does not override them.
+- Resolve membership and shop category rules at the time of each query, trade preflight, trade commit and restock. Changes during gameplay immediately affect the effective catalog.
+- If a rule or membership change excludes an item already owned by the shop, preserve its actual stock and balances, but do not offer, trade or replenish it through the shop while excluded. Never silently discard stock.
+
+Example: sword has categories ["armi", "acciaio"]. A shop includes "acciaio", so sword is eligible. If the shop also excludes "armi", sword is excluded.
+
+Category-derived items require a finite target stock quantity per item. A proposed design is a configurable per-category target applied to each matching item, with an explicit item-ID target taking precedence; overlapping category targets need a documented deterministic rule. The exact target configuration and overlap policy remain open for the maintainer/user to confirm. Never interpret a category target as permission to exceed item-level constraints or to duplicate stock.
+
+Allow initial category configuration in ShopBaseModel and subsequent validated changes. Empty include/exclude lists preserve the previous explicit-catalog behavior.
+
 ## Pricing
 
-Use one standard pricing strategy for now; no custom pricing callbacks, discounts, per-item price overrides, or configurable pricing strategies. Interest is mutable and persistent, default 20%. With V = current item.value and i = interest / 100:
+Use one standard pricing strategy with category-specific percentage overrides; no custom pricing callbacks, discounts, per-item price overrides, or arbitrary pricing strategies. The shop's general interest remains mutable and persistent, default 20%. Support a mutable mapping of category aliases to commercial percentages (proposed name: categoryInterests). If no configured category matches the item, use the general interest. If a single configured category matches, use that percentage instead of the general percentage for both buying and selling. Do not add percentages together. For multiple matching configured categories, define and document a deterministic priority policy before implementing; the exact conflict-resolution rule remains open for confirmation. Use the same effective percentage consistently for price queries, preflight and committed trades. With V = current item.value and i = effective interest / 100:
 
 - Customer purchase price (shop sells): V * (1 + i).
 - Customer selling price (shop buys): V * (1 - i).
 - Restocking unit cost: V.
 
-Validate interest and monetary amounts, enforce nonnegative prices, and define rounding consistent with inventory's numeric policy. The percentage must support the intended positive commercial spread without negative buy prices. Explicitly handle zero-value items, zero/invalid percentages and rounding so there is no unintended free replenishment or loss-making default price. A positive spread based on current value is not a guarantee of profit against historical acquisition cost if value decreases; before claiming a guaranteed realized profit, resolve that edge case with the maintainer rather than silently introducing a cost-basis system or custom pricing. Initial stock does not imply a purchase transaction.
+Validate the general interest and each category percentage with the same rules, as well as monetary amounts, enforce nonnegative prices, and define rounding consistent with inventory's numeric policy. The percentage must support the intended positive commercial spread without negative buy prices. Explicitly handle zero-value items, zero/invalid percentages and rounding so there is no unintended free replenishment or loss-making default price. A positive spread based on current value is not a guarantee of profit against historical acquisition cost if value decreases; before claiming a guaranteed realized profit, resolve that edge case with the maintainer rather than silently introducing a cost-basis system or custom pricing. Initial stock does not imply a purchase transaction.
 
 ## Public shop capabilities
 
@@ -43,19 +60,20 @@ Provide the following capabilities on Shop and the default model (final signatur
 - getBuyPrice and getSellPrice: standard price queries from the customer's perspective.
 - canBuy and canSell: side-effect-free checks.
 - buy, sell, buyItems and sellItems: individual and batch transactions, from the customer's perspective.
-- getMissingItems: eligible shortages relative to catalog targets.
+- getMissingItems: eligible shortages relative to effective catalog targets.
+- Provide queries for the effective catalog, category eligibility and effective commercial percentage, with side-effect-free behavior.
 - money: current balance from inventory.
 - restock: overridable replenishment behavior.
 
 ## Trading
 
-The default shop buys only catalog items and must not purchase above its target quantity. Shop sales require available stock. Locked and non-tradable items cannot be traded; locked items are hidden in normal product listings. Validate owner/item registration, availability, balances, quantities, uniqueness, item-level maxStack and applicable catalog limits. Reject invalid/self transactions and perform the entire money-and-item exchange atomically via inventory.transaction and the existing inventory APIs as defined in handoff 03. Batch trades must be all-or-nothing. Preflight checks must not alter state. Custom shop implementations remain subject to the same inventory constraints.
+The default shop buys only effective-catalog items and must not purchase above its target quantity. Shop sales require available stock and effective-catalog eligibility. Locked and non-tradable items cannot be traded; locked items are hidden in normal product listings. Validate owner/item registration, availability, balances, quantities, uniqueness, item-level maxStack and applicable catalog limits. Reject invalid/self transactions and perform the entire money-and-item exchange atomically via inventory.transaction and the existing inventory APIs as defined in handoff 03. Batch trades must be all-or-nothing. Preflight checks must not alter state. Custom shop implementations remain subject to the same inventory constraints.
 
 ## Restocking
 
-Provide an overridable restock method for each shop. Its goal is to bring actual stock toward the configured catalog target using the shop's own money.
+Provide an overridable restock method for each shop. Its goal is to bring actual stock toward the effective catalog target using the shop's own money.
 
-1. Determine shortages (target minus actual quantity, bounded by item maxStack and global uniqueness).
+1. Resolve the effective catalog from current inclusion/exclusion rules and item categories, deduplicate by item ID, and determine shortages (target minus actual quantity, bounded by item maxStack and global uniqueness).
 2. Exclude locked/non-tradable items, fulfilled targets and unique items already present anywhere in the game.
 3. Select eligible affordable items with controlled randomness, favoring greater relative shortages by default.
 4. Purchase stock at current item.value using actual available money; debit and add stock atomically through inventory.transaction and its existing money/item APIs.
@@ -74,15 +92,18 @@ Do not implement automatic temporal replenishment, timers, schedules, day tracki
 Follow handoff 01:
 https://pixi-vn.com/start/save#custom-save-data
 
-Persist interest and actual stock/balances through the shared Pixi’VN save integration, including initialization state where necessary. Static ID/name/catalog and initial settings are code definitions, not mutable save state. Restore/rollback without replaying initialization or triggering restock.
+Persist interest, all mutable category-related shop settings and actual stock/balances through the shared Pixi’VN save integration, including initialization state where necessary. Static ID/name/explicit item catalog and initial settings are code definitions, not mutable save state. Restore/rollback without replaying initialization or triggering restock.
 
 ## Acceptance criteria
 
 - Shop objects/classes register via typed IDs and expose balance/stock without duplicate state.
-- Catalog is immutable in gameplay; interest is mutable and restored correctly.
+- Explicit item catalog is immutable in gameplay; category rules and category percentages are mutable and restored correctly alongside the general interest.
+- Including a category makes matching products eligible; any excluded alias takes precedence, including for multi-category items. Overlapping aliases do not duplicate products or stock.
+- Changes to categories affect queries, trade and replenishment without discarding existing stock.
+- Category-specific percentages override the general rate under a documented deterministic conflict policy.
 - Initial money/items apply once and never overwrite a restored or depleted shop.
 - Default prices and rounding follow the documented standard policy.
-- Catalog-only purchasing, target limits, unlocked/tradable rules, unique and maxStack are enforced.
+- Effective-catalog-only trading, target limits, unlocked/tradable rules, unique and maxStack are enforced.
 - Single and batch trades commit atomically or leave all state unchanged, using the inventory namespace's transaction API.
 - Shop reads, checks and mutations delegate to inventory; no duplicate inventory or wallet implementation.
 - Restocking spends available money toward targets, respects all limits and uses a zero minimum reserve.
