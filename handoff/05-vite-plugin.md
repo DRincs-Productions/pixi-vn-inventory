@@ -24,7 +24,7 @@ Keep generated IDs synchronized when content is added, removed or renamed during
 
 ## Game information APIs
 
-Following Pixi’VN's development information API conventions, expose read-only, serializable inventory-related game information for development tools, editors and other integrations. At minimum, make registered item and shop IDs and definition metadata available, including shop catalog targets and the configured initial inventory information where available.
+Following Pixi’VN's development information API conventions, expose read-only, serializable inventory-related game information for development tools, editors and other integrations. At minimum, make registered item and shop IDs and definition metadata available, including item category aliases, shop inclusion/exclusion rules, category-specific percentages, effective catalog targets and the configured initial inventory information where available.
 
 Clearly distinguish static/configured game information from a running game's actual stock, balances and mutable item/shop state. Where live information is exposed, obtain it through the existing inventory and registry APIs or an explicit runtime bridge following Pixi’VN's patterns; do not treat build-time data as live state or create a separate source of truth. Do not initialize inventories or modify gameplay state merely to collect information. Keep development endpoints out of production by default.
 
@@ -35,6 +35,7 @@ Provide development/testing APIs for inventory functionality, following the exis
 Testing capabilities should cover:
 - Inspecting actual inventory quantities, balances, registered item definitions, shop stock, prices and mutable properties.
 - Exercising inventory operations, money transfers, atomic transactions, item unlocking, shop purchases/sales and restocking through the existing public APIs.
+- Exercising mutable item categories and shop category rules/percentages, including overlapping aliases, exclusion precedence, effective catalog changes and category pricing.
 - Observing structured operation results and validation failures, and comparing state before and after operations to verify constraints and atomicity.
 
 Testing operations must use the existing inventory namespace, item and shop APIs; they must not bypass validation or maintain separate gameplay state. Follow Pixi’VN's testing session and reset mechanisms for isolation where available. Keep testing endpoints development/testing-only, disabled in production, and follow the existing Pixi’VN access conventions.
@@ -45,7 +46,7 @@ Document how AI agents can discover and call the testing APIs in the project's d
 
 Provide a dedicated optional Ink integration module, following the pattern used by NQTR's Ink subpath and handler (`@drincs/nqtr/ink`). Inspect the actual NQTR and Pixi’VN Ink integration source to follow the same registration conventions and supported scripting mechanisms.
 
-Allow narrative authors to interact with inventory and shop functionality directly from .ink scripts using appropriate hashtag commands and query/variable integration, according to the existing Pixi’VN Ink conventions. Cover common operations such as adding/removing/transferring items and money, checking ownership and balances, unlocking items, purchasing/selling and triggering shop restocking. Reuse typed IDs where applicable and validate script arguments at runtime.
+Allow narrative authors to interact with inventory and shop functionality directly from .ink scripts using appropriate hashtag commands and query/variable integration, according to the existing Pixi’VN Ink conventions. Cover common operations such as adding/removing/transferring items and money, checking ownership and balances, unlocking items, purchasing/selling and triggering shop restocking. Cover category-based queries and supported category mutations using the same public APIs and validation. Reuse typed IDs where applicable and validate script arguments at runtime.
 
 The Ink module must delegate to the existing inventory, item and shop APIs, including their validation and atomic transaction guarantees. Do not duplicate storage, pricing or inventory logic, introduce a second scripting engine, or add Ink as a mandatory dependency of the core library. Ink and TypeScript must operate on the same game state and use the same Pixi’VN save integration.
 
