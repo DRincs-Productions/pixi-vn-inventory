@@ -15,6 +15,17 @@
   "workspaces": [
     "playground"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DRincs-Productions/pixi-vn-inventory.git"
+  },
+  "author": "DRincs-Productions",
+  "license": "LGPL-2.1",
+  "bugs": {
+    "url": "https://github.com/DRincs-Productions/pixi-vn-inventory/issues"
+  },
+  "homepage": "https://pixi-vn.com/inventory",
+  "funding": "https://github.com/DRincs-Productions/pixi-vn?sponsor=1",
   "scripts": {
     "dev": "tsup --watch",
     "build": "tsup --config tsup.config.ts",
@@ -106,8 +117,6 @@
       ]
     }
   },
-  "license": "LGPL-2.1",
-  "author": "DRincs-Productions",
   "peerDependenciesMeta": {
     "@drincs/pixi-vn-ink": {
       "optional": true
