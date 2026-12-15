@@ -129,5 +129,3 @@ Available skills:
 - `shops` — catalogs, category rules, prices, trading, game-specific trade rules and restocking
 - `ink` — every inventory hashtag command and variable for `.ink` files
 - `testing` — the `window.inventory` bridge to inspect and drive a running game
-
-Install them together with the [Pixi’VN](https://github.com/DRincs-Productions/pixi-vn) and [Pixi’VN ink](https://github.com/DRincs-Productions/pixi-vn-ink) skills.
