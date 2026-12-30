@@ -22,8 +22,8 @@ Pixi'VN's own bridge (`window.pixiVN`) drives narration, go-back and saves; use 
 
 - `GET /__pixi-vn-inventory/info` (also `/items`, `/shops`): static definitions and shop
   configuration, no live data.
-- `window.inventory.getState()`: live, JSON-serializable `{ owners, items, shops }` — owners with
-  locked items included; items with current `value`/`unlocked`/`categories` and custom
+- `window.inventory.getState()`: live, JSON-serializable `{ owners, equipment, items, shops }` — owners
+  with locked items included; equipped item IDs by character; items with current `value`/`unlocked`/`categories` and custom
   `metadata`; shops with `money`, `stock`, rules, `catalog` and `listing` (prices).
 
 ## Act
@@ -31,6 +31,7 @@ Pixi'VN's own bridge (`window.pixiVN`) drives narration, go-back and saves; use 
 | Call                                                                                                                                     | Goes through                                                 |
 | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | `inventory.<any function>` (e.g. `window.inventory.inventory.addItem("mc", "apple", 2)`)                                                 | the `inventory` namespace                                    |
+| `equipment.<any function>` (e.g. `window.inventory.equipment.equip("mc", "sword")`)                                                      | the `equipment` namespace                                    |
 | `buy/sell/canBuy/canSell(shopId, customerId, itemId, qty?)`, `buyItems/sellItems(shopId, customerId, {...})`                             | shop methods                                                 |
 | `restock(shopId, seed?)`, `restockAll(seed?)`                                                                                            | `inventory.restockShop/restockAllShops` with a seeded random |
 | `setItemProperty(itemId, "value" \| "unlocked" \| "categories", value)`                                                                  | the item's validated setter                                  |

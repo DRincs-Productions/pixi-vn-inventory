@@ -1,5 +1,6 @@
 import { Game, type GameState, narration, stepHistory } from "@drincs/pixi-vn";
 import {
+    equipment,
     type InventoryChangeEvent,
     type InventoryResult,
     inventory,
@@ -38,7 +39,9 @@ inventory.addOnChange((event: InventoryChangeEvent) => {
                     ? `${c.ownerId} ${c.itemId} ${c.previous}→${c.current}`
                     : c.type === "money"
                       ? `${c.ownerId} 💰 ${c.previous}→${c.current}`
-                      : `${c.ownerId} ${c.type}`,
+                      : c.type === "equipment"
+                        ? `${c.ownerId} ${c.equipped ? "equips" : "unequips"} ${c.itemId}`
+                        : `${c.ownerId} ${c.type}`,
             )
             .join(", ") || "no changes"}`,
     );
@@ -115,6 +118,7 @@ function NarrationPanel() {
 function OwnerPanel({ ownerId, title }: { ownerId: string; title: string }) {
     useVersion();
     const [showLocked, setShowLocked] = useState(false);
+    const [result, show] = useResult();
     const items = inventory.getItems(ownerId, { includeLocked: showLocked });
     return (
         <section>
@@ -130,13 +134,26 @@ function OwnerPanel({ ownerId, title }: { ownerId: string; title: string }) {
                 {items.map(({ id, quantity, item }) => (
                     <li key={id}>
                         {icon(id)}
-                        {item.name} × {quantity} <span className="muted">(value {item.value})</span>
+                        {item.name} × {quantity} <span className="muted">(value {item.value})</span>{" "}
+                        <button
+                            type="button"
+                            onClick={() =>
+                                show(
+                                    equipment.isEquipped(ownerId, id)
+                                        ? equipment.unequip(ownerId, id)
+                                        : equipment.equip(ownerId, id),
+                                )
+                            }
+                        >
+                            {equipment.isEquipped(ownerId, id) ? "Unequip" : "Equip"} {item.name}
+                        </button>
                     </li>
                 ))}
             </ul>
             <div className="muted">
                 net worth {inventory.getNetWorth(ownerId)} · {inventory.getItemCount(ownerId)} units
             </div>
+            <div className="result">{result}</div>
         </section>
     );
 }

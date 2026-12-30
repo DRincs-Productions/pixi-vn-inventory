@@ -55,6 +55,14 @@ describe("plugin", () => {
         expect((disabled.transformIndexHtml as () => unknown[])()).toEqual([]);
     });
 
+    test("shares the registries with the content loaded by the Pixi'VN plugin while serving", () => {
+        const config = vitePluginInventory().config as (config: unknown, env: unknown) => unknown;
+        expect(config({}, { command: "serve" })).toEqual({
+            ssr: { noExternal: ["@drincs/pixi-vn-inventory", "@drincs/pixi-vn"] },
+        });
+        expect(config({}, { command: "build" })).toBeUndefined();
+    });
+
     test("the testing virtual module enables the bridge with the window key", () => {
         const plugin = vitePluginInventory({ testing: { windowKey: "inv" } });
         const id = (plugin.resolveId as (id: string) => string)("virtual:pixi-vn-inventory-testing");

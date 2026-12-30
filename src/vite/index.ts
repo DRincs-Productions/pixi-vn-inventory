@@ -29,6 +29,7 @@ interface GameInfo {
 type RegistriesMod = {
     RegisteredItems?: { keys(): string[]; clear?(): void };
     RegisteredShops?: { keys(): string[]; clear?(): void };
+    registeredInventories?: { clear(): void };
     getInventoryGameInfo?: () => GameInfo;
 };
 
@@ -192,6 +193,7 @@ export function vitePluginInventory(options?: VitePluginInventoryOptions): Plugi
             const mod = (await server.ssrLoadModule(REGISTRIES_MODULE)) as RegistriesMod;
             mod.RegisteredItems?.clear?.();
             mod.RegisteredShops?.clear?.();
+            mod.registeredInventories?.clear();
         } catch {
             /* ignore */
         }
@@ -228,7 +230,9 @@ export function vitePluginInventory(options?: VitePluginInventoryOptions): Plugi
         },
 
         config(_, env) {
-            if (env.command === "serve" && allPatterns.length > 0) {
+            // Also when only `vitePluginPixivn` loads the content: otherwise the content would fill
+            // another copy of the registries than the one read by this plugin.
+            if (env.command === "serve") {
                 return {
                     ssr: { noExternal: ["@drincs/pixi-vn-inventory", "@drincs/pixi-vn"] },
                 };

@@ -2,7 +2,7 @@ import { Game } from "@drincs/pixi-vn";
 import { HashtagCommands, VariableGetter } from "@drincs/pixi-vn-ink";
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createInventoryHandler } from "../src/ink";
-import { inventory } from "./helpers";
+import { equipment, inventory } from "./helpers";
 import { apple, blacksmith, gem, market } from "./setup";
 
 const failures: string[] = [];
@@ -45,6 +45,18 @@ test("item and money commands", async () => {
     await run("set money 7 to alice");
     expect(inventory.getMoney("alice")).toBe(7);
     expect(failures).toEqual([]);
+});
+
+test("equipment commands and variable", async () => {
+    await run("equip item shield to mc");
+    expect(failures).toEqual(["insufficient_quantity"]);
+    await run("add item shield to mc");
+    expect(variable("mc_equipped_shield")).toBe(false);
+    await run("equip item shield to mc");
+    expect(equipment.get("mc")).toEqual(["shield"]);
+    expect(variable("mc_equipped_shield")).toBe(true);
+    await run("unequip item shield from mc");
+    expect(equipment.get("mc")).toEqual([]);
 });
 
 test("failures are reported and change nothing", async () => {

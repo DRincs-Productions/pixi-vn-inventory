@@ -1,13 +1,36 @@
 ---
 
 name: pixi-vn-inventory-operations
-description: Use when giving, taking or moving items and money in a project using @drincs/pixi-vn-inventory — the lowercase inventory namespace (addItem, removeItem, transferItem, batches, setQuantity, money functions, clear, transferAll), reading inventories (get, getItems with tradable/unique/category/predicate filters, quantities, statistics, locked-item visibility), preflight checks (can*), atomic inventory.transaction for crafting/rewards, result and error codes, change events, validation and restore policy.
+description: Use when defining the initial inventory of a character (inventory.define), giving, taking or moving items and money in a project using @drincs/pixi-vn-inventory — the lowercase inventory namespace (addItem, removeItem, transferItem, batches, setQuantity, money functions, clear, transferAll), reading inventories (get, getItems with tradable/unique/category/predicate filters, quantities, statistics, locked-item visibility), preflight checks (can*), atomic inventory.transaction for crafting/rewards, result and error codes, change events, validation and restore policy.
 ---
 
 # Inventory operations
 
 All money and items live in one global state keyed by owner ID (registered characters and
 shops). Use only the `inventory` namespace to change them.
+
+## Initial inventories
+
+Define what a character starts with in a content file, not with `addItem`/`setMoney` in the start
+label:
+
+```ts
+// src/content/inventories.ts
+import { inventory } from "@drincs/pixi-vn-inventory";
+import "./characters";
+import "./items";
+
+inventory.define("mc", { money: 20, items: { apple: 1 } });
+```
+
+- `money`, `items` and `equipped` (see [pixi-vn-inventory-equipment](../equipment/SKILL.md)) are
+  optional. Characters without a definition start empty.
+- It applies once per game: the character reads as this inventory until the first change, and
+  used-up items never come back. A new game applies it again.
+- Register items first. A definition for an unregistered character is ignored and reported by
+  `inventory.validateAll()`. Unlike the operations below, it throws an `InventoryError`
+  when something is invalid.
+- Characters only: shops use `initialMoney` and `initialItems`.
 
 ## Results
 
@@ -67,7 +90,8 @@ const result = inventory.transaction(() => {
 | `getQuantity`, `hasItem`, `hasItems`, `findOwners`, `getTotalQuantity`                 | always counted (lookup by ID) |
 | `getMoney`, `hasMoney`, `getTotalMoney`, `exists`, `isEmpty`, `getOwners`              | —                             |
 
-Reads never create inventories: an unknown or unused owner reads as empty.
+Reads never create inventories: an unused owner reads as its initial inventory, an
+unknown one as empty.
 
 ```ts
 inventory.getItems("mc", { categories: ["weapons", "armor"] }); // any category
@@ -85,6 +109,7 @@ state); `getAvailableCapacity(owner, item)` (remaining units allowed, `Infinity`
 const remove = inventory.addOnChange(({ reason, changes }) => {
     // reason: "commit" | "restore" | "clear"
     // changes: { type: "items", ownerId, itemId, previous, current }
+    //        | { type: "equipment", ownerId, itemId, equipped }
     //        | { type: "money", ownerId, previous, current } | { type: "created" | "removed", ownerId }
 });
 ```

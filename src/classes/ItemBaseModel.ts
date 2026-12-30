@@ -1,6 +1,7 @@
 import {
     freezeList,
     type Item,
+    type ItemId,
     ItemStoredClass,
     validation,
 } from "@drincs/pixi-vn-inventory/registries";
@@ -85,6 +86,7 @@ export default class ItemBaseModel extends ItemStoredClass implements Item {
         this.weight = props.weight;
         this.discardable = props.discardable ?? true;
     }
+    declare readonly id: ItemId;
     readonly name: string;
     readonly unique: boolean;
     readonly tradable: boolean;

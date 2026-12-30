@@ -25,9 +25,11 @@ test("session lifecycle and window key", () => {
 test("state is serializable and includes hidden stock and shop prices", () => {
     const api = testing.enable();
     inventory.addItems("mc", { apple: 1, gem: 1 });
+    api.equipment.equip("mc", "gem");
     const state = api.getState();
     expect(JSON.parse(JSON.stringify(state))).toEqual(state);
     expect(state.owners.mc.items).toEqual({ apple: 1, gem: 1 });
+    expect(state.equipment).toEqual({ mc: ["gem"] });
     expect(state.items.find((item) => item.id === "sword")?.metadata).toMatchObject({
         requiredLevel: 5,
     });

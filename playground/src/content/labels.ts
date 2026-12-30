@@ -4,9 +4,7 @@ import { stall } from "./shops";
 
 export const startLabel = newLabel("start", [
     () => {
-        inventory.setMoney("mc", 200);
-        inventory.addItem("mc", "key");
-        narration.dialogue = { character: "alice", text: "Welcome! Here are 200 coins and an old key." };
+        narration.dialogue = { character: "alice", text: "Welcome! You have 200 coins and an old key." };
     },
     () => {
         inventory.transferMoney("mc", "alice", 20);

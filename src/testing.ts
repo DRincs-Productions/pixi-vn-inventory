@@ -15,6 +15,7 @@ import {
     SUCCESS,
 } from "@drincs/pixi-vn-inventory/registries";
 import { diffEntries, type InventoryChange, type InventoryChangeEvent } from "./inventory/engine";
+import { equipment } from "./inventory/equipment";
 import { type InventorySnapshot, inventory } from "./inventory/inventory";
 import { createSeededRandom } from "./utils/random";
 
@@ -38,6 +39,8 @@ export interface ShopTestingInfo extends ShopInfo {
 export interface InventoryTestingState {
     /** Money and items by owner (locked items included). */
     owners: Record<string, InventorySnapshot>;
+    /** The equipped item IDs by character, for the characters that have any. */
+    equipment: Record<string, string[]>;
     /** Every registered item with its current properties. */
     items: ItemInfo[];
     /** Every registered shop with its current settings, stock and prices. */
@@ -52,9 +55,11 @@ export interface InventoryTestingState {
 export interface InventoryTestingAPI {
     /** The `inventory` namespace, for any operation not covered below. */
     readonly inventory: typeof inventory;
+    /** The `equipment` namespace. */
+    readonly equipment: typeof equipment;
     readonly RegisteredItems: typeof RegisteredItems;
     readonly RegisteredShops: typeof RegisteredShops;
-    /** A serializable snapshot of owners, items and shops (hidden stock included). */
+    /** A serializable snapshot of owners, equipment, items and shops (hidden stock included). */
     getState(): InventoryTestingState;
     /** Static and current definition information (no stock). */
     getGameInfo(): InventoryGameInfo;
@@ -147,10 +152,17 @@ function createTesting() {
         });
         const api: InventoryTestingAPI = {
             inventory,
+            equipment,
             RegisteredItems,
             RegisteredShops,
             getState: () => ({
                 owners: inventory.getAll({ includeLocked: true }),
+                equipment: Object.fromEntries(
+                    inventory
+                        .getOwners()
+                        .map((id) => [id, equipment.get(id)] as const)
+                        .filter(([, ids]) => ids.length > 0),
+                ),
                 items: getInventoryGameInfo().items,
                 shops: RegisteredShops.keys()
                     .map((id) => shopInfo(id))

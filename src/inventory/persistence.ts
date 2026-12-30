@@ -51,7 +51,7 @@ export function restoreInventoryState(data: unknown): void {
         throw new InventoryError("invalid_state", "Cannot restore during a transaction.");
     }
     const parsed = parseGameState(data ?? {});
-    const entries = effectiveEntries(parsed.owners, new Set(parsed.initializedShops));
+    const entries = effectiveEntries(parsed.owners, new Set(parsed.initializedOwners));
     const stateIssues = validateState(entries);
     const definitionIssues = validateDefinitionState(parsed);
     const issues = [...stateIssues, ...definitionIssues];

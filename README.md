@@ -84,6 +84,8 @@ start from [skills/getting-started/SKILL.md](skills/getting-started/SKILL.md).
   that already breaks a limit can be repaired but never made worse.
 - **Locked items** (`unlocked: false`): kept in inventories, hidden from listings, snapshots and
   statistics unless `includeLocked: true`; reads by ID still see them; never traded or restocked.
+- **Equipment** (`equipment`): any item in a character's inventory can be equipped; limits are up to
+  the game. An item is unequipped when its last unit leaves the inventory.
 - **Transactions**: synchronous, all or nothing; nested transactions join the outer one; an
   exception rolls back and is re-thrown.
 - **Prices**: with `i` = the highest matching category percentage, else the shop percentage (default

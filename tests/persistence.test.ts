@@ -176,7 +176,7 @@ describe("save and load", () => {
         const save = await Game.exportGameState();
         expect(save.inventory).toEqual({
             owners: { mc: { money: 0, items: { apple: 3 } } },
-            initializedShops: [],
+            initializedOwners: ["mc"],
             items: {},
             shops: {},
         });

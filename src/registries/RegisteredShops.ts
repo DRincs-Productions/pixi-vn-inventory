@@ -1,5 +1,6 @@
 import { RegisteredCharacters } from "@drincs/pixi-vn/characters";
 import { InventoryError } from "./errors";
+import { registeredInventories } from "./initialInventories";
 import type { ShopId } from "./InventoryIds";
 import type { Shop } from "./interfaces/Shop";
 import { bindMutableProperties, freezeList, freezeRecord, freezeStaticProperties } from "./mutable";
@@ -55,41 +56,52 @@ export function shopMutableSpecs(id: string) {
     };
 }
 
-function validateItemIds(record: Record<string, number>, property: string, shopId: string) {
+/** @internal */
+export function validateItemIds(record: Record<string, number>, property: string, ownerId: string) {
     for (const itemId of Object.keys(record)) {
         if (!RegisteredItems.has(itemId)) {
             throw new InventoryError(
                 "unknown_item",
-                `"${property}" of shop "${shopId}" refers to item "${itemId}", which is not registered. Register items before shops.`,
-                { shopId, itemId, property },
+                `"${property}" of "${ownerId}" refers to item "${itemId}", which is not registered. Register items first.`,
+                { ownerId, itemId, property },
             );
         }
     }
 }
 
-function validateInitialItems(shop: Shop, initialItems: Record<string, number>) {
+/** Whether an owner other than `ownerId` starts the game with an item. */
+function findOtherInitialOwner(ownerId: string, itemId: string): string | undefined {
+    for (const [id, shop] of registeredShops) {
+        if (id !== ownerId && (shop.initialItems?.[itemId] ?? 0) > 0) return id;
+    }
+    for (const [id, entry] of registeredInventories) {
+        if (id !== ownerId && (entry.items[itemId] ?? 0) > 0) return id;
+    }
+    return undefined;
+}
+
+/**
+ * Check the item limits of the initial items of a shop or a character.
+ * @internal
+ */
+export function validateInitialItems(ownerId: string, initialItems: Record<string, number>) {
     for (const [itemId, quantity] of Object.entries(initialItems)) {
         const props = RegisteredItems.getProperties(itemId);
         if (!props) continue;
         if (props.maxStack !== undefined && quantity > props.maxStack) {
             throw new InventoryError(
                 "max_stack_exceeded",
-                `Shop "${shop.id}" starts with ${quantity} "${itemId}", more than its maxStack (${props.maxStack}).`,
-                { shopId: shop.id, itemId, quantity },
+                `"${ownerId}" starts with ${quantity} "${itemId}", more than its maxStack (${props.maxStack}).`,
+                { ownerId, itemId, quantity },
             );
         }
         if (props.unique && quantity > 0) {
-            const other = Array.from(registeredShops.values()).find(
-                (candidate) =>
-                    candidate !== shop &&
-                    candidate.id !== shop.id &&
-                    (candidate.initialItems?.[itemId] ?? 0) > 0,
-            );
-            if (quantity > 1 || other) {
+            const otherOwnerId = findOtherInitialOwner(ownerId, itemId);
+            if (quantity > 1 || otherOwnerId) {
                 throw new InventoryError(
                     "unique_violation",
                     `The unique item "${itemId}" is in the initial items of more than one unit.`,
-                    { shopId: shop.id, itemId, otherShopId: other?.id },
+                    { ownerId, itemId, otherOwnerId },
                 );
             }
         }
@@ -142,7 +154,7 @@ namespace RegisteredShops {
                 { shopId: id },
             );
         }
-        if (RegisteredCharacters.has(id)) {
+        if (RegisteredCharacters.has(id) || registeredInventories.has(id)) {
             throw new InventoryError(
                 "owner_collision",
                 `The shop id "${id}" is already used by a registered character.`,
@@ -167,7 +179,7 @@ namespace RegisteredShops {
         }
         validateItemIds(products, "products", id);
         validateItemIds(initialItems, "initialItems", id);
-        validateInitialItems(shop, initialItems);
+        validateInitialItems(id, initialItems);
         const specs = shopMutableSpecs(id);
         for (const [property, spec] of Object.entries(specs)) {
             const value = (shop as unknown as Record<string, unknown>)[property];

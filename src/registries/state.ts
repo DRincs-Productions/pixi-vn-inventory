@@ -5,6 +5,8 @@
 export interface InventoryEntry {
     money: number;
     items: Record<string, number>;
+    /** The equipped item IDs, always present in `items`. Left out when nothing is equipped. */
+    equipped?: string[];
 }
 
 /**
@@ -16,10 +18,10 @@ export interface InventoryGameState {
     /** Money and items by owner ID. Empty inventories are not stored. */
     owners: Record<string, InventoryEntry>;
     /**
-     * The shops whose initial money and items were already applied. Until then a shop reads as
-     * its initial configuration.
+     * The owners whose inventory was already changed in this game. Until then a shop or a character
+     * reads as its initial inventory.
      */
-    initializedShops: string[];
+    initializedOwners: string[];
     /** Changed mutable item properties (`value`, `unlocked`, `categories`) by item ID. */
     items: Record<string, Record<string, unknown>>;
     /** Changed mutable shop properties (interest and category rules) by shop ID. */
@@ -29,7 +31,7 @@ export interface InventoryGameState {
 export type DefinitionKind = "items" | "shops";
 
 function defaultState(): InventoryGameState {
-    return { owners: {}, initializedShops: [], items: {}, shops: {} };
+    return { owners: {}, initializedOwners: [], items: {}, shops: {} };
 }
 
 /** A deep copy of JSON-like data. */
@@ -49,12 +51,12 @@ export const inventoryState = {
     get owners(): Readonly<Record<string, InventoryEntry>> {
         return state.owners;
     },
-    get initializedShops(): readonly string[] {
-        return state.initializedShops;
+    get initializedOwners(): readonly string[] {
+        return state.initializedOwners;
     },
-    /** Replace the committed owners and initialized shops (already validated). */
-    commit(owners: Record<string, InventoryEntry>, initializedShops: string[]) {
-        state = { ...state, owners, initializedShops };
+    /** Replace the committed owners and initialized owners (already validated). */
+    commit(owners: Record<string, InventoryEntry>, initializedOwners: string[]) {
+        state = { ...state, owners, initializedOwners };
     },
     getDefinitionProperty<T>(kind: DefinitionKind, id: string, property: string): T | undefined {
         const value = state[kind][id]?.[property];

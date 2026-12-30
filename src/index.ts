@@ -12,6 +12,7 @@ export {
     DEFAULT_SHOP_INTEREST,
 } from "@drincs/pixi-vn-inventory/registries";
 export type {
+    InitialInventory,
     InventoryEntry,
     InventoryErrorCode,
     InventoryFailure,
@@ -44,6 +45,7 @@ export type {
     InventoryChangeEvent,
     InventoryChangeHandler,
 } from "./inventory/engine";
+export { equipment } from "./inventory/equipment";
 export { inventory } from "./inventory/inventory";
 export type {
     InventoryIssue,
@@ -70,7 +72,7 @@ import {
 
 declare module "@drincs/pixi-vn" {
     interface GameState {
-        /** The inventory state (owners, initialized shops, changed item and shop properties). */
+        /** The inventory state (owners, initialized owners, changed item and shop properties). */
         inventory?: InventoryGameState;
     }
     interface GameStepStateData {

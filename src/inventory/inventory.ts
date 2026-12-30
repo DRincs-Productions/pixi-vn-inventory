@@ -1,5 +1,7 @@
 import {
+    defineInventory,
     failure,
+    type InitialInventory,
     type InventoryResult,
     type Item,
     type ItemFilter,
@@ -10,6 +12,7 @@ import {
     RegisteredShops,
     type RestockOptions,
     type RestockResult,
+    registeredInventories,
     type ShopId,
     SUCCESS,
 } from "@drincs/pixi-vn-inventory/registries";
@@ -255,7 +258,8 @@ function opTransferItems(fromId: string, toId: string, record: ItemQuantities): 
  * The inventory system: money and items of every character and shop, kept in one global state
  * keyed by owner ID. Owners are registered Pixi'VN characters and registered shops.
  *
- * - Reads never create state: an owner that never owned anything reads as empty.
+ * - Reads never create state: an unused owner reads as its initial inventory
+ *   ({@link inventory.define}, or the initial values of a shop), empty by default.
  * - Mutations validate everything first and return an {@link InventoryResult}: a failure leaves
  *   the state unchanged.
  * - Groups of operations can be committed atomically with {@link inventory.transaction}.
@@ -275,6 +279,32 @@ function opTransferItems(fromId: string, toId: string, record: ItemQuantities): 
  * ```
  */
 export const inventory = {
+    // ── Definition ───────────────────────────────────────────────────────────
+    /**
+     * Define the money, items and equipment a character starts with. Call it at initialization, after
+     * registering the items. It does not change the running game: a character
+     * reads as its initial inventory until its inventory changes for the first time in a game,
+     * then the initial inventory is not applied again until a new game. Characters without one
+     * start empty; defining the same character again replaces it.
+     *
+     * An `equipped` item that is not in `items` is not equipped, and a warning is logged.
+     *
+     * Shops use `initialMoney` and `initialItems` instead.
+     * @throws {InventoryError} When the owner is a shop, an item is not registered,
+     * a quantity or the money is not valid, or an item limit is exceeded.
+     * @example
+     * ```ts
+     * inventory.define("mc", {
+     *     money: 20,
+     *     items: { apple: 1, sword: 1 },
+     *     equipped: ["sword"],
+     * });
+     * ```
+     */
+    define(ownerId: OwnerId, initial: InitialInventory): void {
+        defineInventory(ownerId, initial);
+    },
+
     // ── Inventory reads ──────────────────────────────────────────────────────
     /**
      * A detached snapshot of an owner's inventory (locked items hidden unless `includeLocked`).
@@ -544,14 +574,18 @@ export const inventory = {
     },
 
     // ── Management ───────────────────────────────────────────────────────────
-    /** Remove all money and items of an owner. A shop is not re-initialized afterwards. */
+    /** Remove all money and items of an owner. Its initial inventory is not applied again. */
     clear(ownerId: OwnerId): InventoryResult {
         return mutate(() => opClear(ownerId, "all"));
     },
     /** Remove all money and items of every owner, shops included. */
     clearAll(): InventoryResult {
         return mutate(() => {
-            const ownerIds = new Set([...Object.keys(readAllEntries()), ...RegisteredShops.keys()]);
+            const ownerIds = new Set([
+                ...Object.keys(readAllEntries()),
+                ...RegisteredShops.keys(),
+                ...registeredInventories.keys(),
+            ]);
             for (const ownerId of ownerIds) {
                 const result = writeEmpty(ownerId);
                 if (!result.success) return result;
@@ -571,9 +605,14 @@ export const inventory = {
     validate(ownerId: OwnerId): InventoryIssue[] {
         return validateOwner(ownerId, readAllEntries());
     },
-    /** Check every inventory and every registered shop. See {@link inventory.validate}. */
+    /** Check every inventory, initial inventory and registered shop. See {@link inventory.validate}. */
     validateAll(): InventoryIssue[] {
-        return validateState(readAllEntries());
+        const issues = validateState(readAllEntries());
+        for (const ownerId of registeredInventories.keys()) {
+            const check = checkOwner(ownerId);
+            if (!check.success) issues.push(check);
+        }
+        return issues;
     },
 
     // ── Shops ────────────────────────────────────────────────────────────────

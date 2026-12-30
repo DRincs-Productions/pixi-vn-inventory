@@ -121,11 +121,24 @@ export function parseGameState(data: unknown): InventoryGameState {
             }
             if (quantity > 0) items[itemId] = quantity;
         }
-        owners[ownerId] = { money: entry.money as number, items };
+        const equipped = entry.equipped ?? [];
+        if (!Array.isArray(equipped) || !equipped.every(validation.isNonEmptyString)) {
+            invalidState(`the equipment of "${ownerId}" is not a list of ids`);
+        }
+        const owned = [...new Set(equipped as string[])].filter((itemId) => items[itemId]);
+        owners[ownerId] = {
+            money: entry.money as number,
+            items,
+            ...(owned.length > 0 && { equipped: owned }),
+        };
     }
-    const initializedShops = data.initializedShops ?? [];
-    if (!Array.isArray(initializedShops) || !initializedShops.every(validation.isNonEmptyString)) {
-        invalidState("initializedShops is not a list of ids");
+    // Saves of version 0.1.0 have `initializedShops`.
+    const initializedOwners = data.initializedOwners ?? data.initializedShops ?? [];
+    if (
+        !Array.isArray(initializedOwners) ||
+        !initializedOwners.every(validation.isNonEmptyString)
+    ) {
+        invalidState("initializedOwners is not a list of ids");
     }
     const items = (data.items ?? {}) as Record<string, Record<string, unknown>>;
     const shops = (data.shops ?? {}) as Record<string, Record<string, unknown>>;
@@ -137,7 +150,7 @@ export function parseGameState(data: unknown): InventoryGameState {
     }
     return {
         owners,
-        initializedShops: [...new Set(initializedShops as string[])],
+        initializedOwners: [...new Set(initializedOwners as string[])],
         items,
         shops,
     };

@@ -20,6 +20,8 @@ reset on a new game — no extra save code is needed.
 - **`inventory`** (lowercase namespace) is the only API that reads and changes money and items.
   Mutations validate everything and return `{ success: true }` or
   `{ success: false, code, message, details }`; a failure changes nothing.
+- **`equipment`** (lowercase namespace) records which owned items a character is using. Any item in
+  the inventory can be equipped: limits (categories, hands, level) are up to the game.
 - **Shops** (`ShopBaseModel`, `RegisteredShops`) are rules on top of `inventory`: a catalog,
   prices and restocking. Their money and stock are the inventory of the owner with the shop's ID.
 
@@ -39,7 +41,8 @@ inventory.getQuantity("mc", "apple"); // 2
 | --------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Install, register the plugin/handler, custom classes, character `money` getter                | [`setup.md`](setup.md) in this skill                  |
 | Define items, categories, `value`/`unlocked`/`categories` changes, unique/maxStack/tradable   | [pixi-vn-inventory-items](../items/SKILL.md)          |
-| Give/take/transfer items and money, queries, filters, transactions, events, validation        | [pixi-vn-inventory-operations](../inventory/SKILL.md) |
+| Initial inventories, give/take/transfer items and money, queries, filters, transactions, events, validation        | [pixi-vn-inventory-operations](../inventory/SKILL.md) |
+| Equip and unequip items, initial equipment, restrict what can be equipped                     | [pixi-vn-inventory-equipment](../equipment/SKILL.md)  |
 | Shops, catalogs, category rules, prices, buy/sell, custom filters and trade rules, restocking | [pixi-vn-inventory-shops](../shops/SKILL.md)          |
 | Inventory and shop commands and variables in `.ink` files                                     | [pixi-vn-inventory-ink](../ink/SKILL.md)              |
 | Inspect and drive a running game from a browser script or AI agent (`window.inventory`)       | [pixi-vn-inventory-testing](../testing/SKILL.md)      |
@@ -64,7 +67,9 @@ Core engine skills (narration, saves, characters, testing bridge): entry point `
   a character or a shop. Read the result: operations do not throw for invalid input.
 - Group related changes (crafting, rewards, quest hand-ins) in `inventory.transaction(() => …)` so
   they commit together or not at all. The callback must be synchronous.
-- Register items before shops (shops validate their catalogs). Do it at initialization, in the
+- Define what a character starts with using `inventory.define` in a content file, not in the start
+  label.
+- Register characters and items before initial inventories and shops (they are validated). Do it at initialization, in the
   content files loaded by the Vite plugins.
 - Keep game-specific mechanics (levels, reputation, quests) in the game: extend `ItemBaseModel`
   and `ShopBaseModel`, use listing predicates and `validateTrade` (see the shops skill).
@@ -78,7 +83,7 @@ Core engine skills (narration, saves, characters, testing bridge): entry point `
 | Symptom                                         | Cause                                                                                                                               |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `unknown_owner`                                 | The owner is not a registered character or shop (register the character with `RegisteredCharacters.add`).                           |
-| A shop shows its initial stock again            | Only a new game (`Game.clear`) re-applies initial values; check the code is not calling `Game.clear`.                               |
+| An owner shows its initial inventory again      | Only a new game (`Game.clear`) re-applies initial values; check the code is not calling `Game.clear`.                               |
 | An item does not appear in `getItems` or a shop | It is locked (`unlocked: false`), not tradable (shops), out of stock (shops, without `includeOutOfStock`), or excluded by category. |
 | `if (inventory.canBuy(...))` is always true     | `can*` methods return a result object: test `.success`.                                                                             |
 | `item.categories.push(...)` throws              | Categories are read-only arrays: assign a new array or use `addCategory`.                                                           |

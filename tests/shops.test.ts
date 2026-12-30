@@ -50,7 +50,7 @@ describe("registration and initialization", () => {
     test("initial values apply once per game, never after depletion", () => {
         inventory.addMoney("mc", 100);
         expect(market.buy("mc", "apple", 2).success).toBe(true);
-        expect(inventoryStateForTests().initializedShops).toContain("market");
+        expect(inventoryStateForTests().initializedOwners).toContain("market");
         inventory.clear("market");
         expect(market.money).toBe(0);
         expect(inventory.getQuantity("market", "apple")).toBe(0);

@@ -14,7 +14,7 @@ go-back and new-game hooks with Pixi'VN. Nothing else is needed for persistence.
 
 ## Content files
 
-Register items first, then shops, at initialization:
+Register items first, then initial inventories and shops, at initialization:
 
 ```ts
 // src/content/items.ts
@@ -24,6 +24,15 @@ RegisteredItems.add([
     new ItemBaseModel("apple", { name: "Apple", value: 10, categories: ["food"] }),
     { id: "key", name: "Old key", value: 0, tradable: false },
 ]);
+```
+
+```ts
+// src/content/inventories.ts
+import { inventory } from "@drincs/pixi-vn-inventory";
+import "./characters";
+import "./items";
+
+inventory.define("mc", { money: 20, items: { apple: 1 } });
 ```
 
 ```ts

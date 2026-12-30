@@ -1,6 +1,7 @@
 import { RegisteredCharacters } from "@drincs/pixi-vn/characters";
 import { HashtagCommands, VariableGetter } from "@drincs/pixi-vn-ink";
 import {
+    equipment,
     type InventoryResult,
     inventory,
     RegisteredItems,
@@ -8,7 +9,7 @@ import {
 } from "@drincs/pixi-vn-inventory";
 import { z } from "zod";
 
-type Section = "items" | "money" | "definitions" | "shops" | "variables";
+type Section = "items" | "equipment" | "money" | "definitions" | "shops" | "variables";
 
 /**
  * Options of {@link createInventoryHandler}.
@@ -47,6 +48,7 @@ function toCount(value: unknown): number {
  * | `# add item <item> to <owner> [quantity <n>]` | `inventory.addItem` |
  * | `# remove item <item> from <owner> [quantity <n>]` | `inventory.removeItem` |
  * | `# transfer item <item> from <owner> to <owner> [quantity <n>]` | `inventory.transferItem` |
+ * | `# equip item <item> to <character>` / `# unequip item <item> from <character>` | `equipment.equip` / `unequip` |
  * | `# add money <n> to <owner>` / `# remove money <n> from <owner>` / `# set money <n> to <owner>` | money |
  * | `# transfer money <n> from <owner> to <owner>` | `inventory.transferMoney` |
  * | `# unlock item <item>` / `# lock item <item>` | `item.unlocked` |
@@ -60,7 +62,8 @@ function toCount(value: unknown): number {
  * | `# set category <category> interest <n> in shop <shop>` (also `target`) | category settings |
  *
  * Variables (read with `{...}` in ink): `<owner>_money`, `<owner>_quantity_<item>`,
- * `<owner>_category_<category>` (visible units of a category), `<item>_unlocked`, `<item>_value`,
+ * `<owner>_category_<category>` (visible units of a category), `<character>_equipped_<item>`,
+ * `<item>_unlocked`, `<item>_value`,
  * `<shop>_buy_price_<item>`, `<shop>_sell_price_<item>`.
  * @example
  * ```ts
@@ -168,6 +171,44 @@ export function createInventoryHandler(options: InventoryHandlerOptions = {}): v
                         ownerId,
                     ])
                     .rest(z.string()),
+            },
+        );
+    }
+
+    // ── Equipment ────────────────────────────────────────────────────────────
+    if (enabled("equipment")) {
+        HashtagCommands.add(
+            (list) =>
+                report(
+                    list[0] === "equip"
+                        ? equipment.equip(list[4], list[2])
+                        : equipment.unequip(list[4], list[2]),
+                    list,
+                ),
+            {
+                name: "Equip or unequip item",
+                description: `Equip an item of a character's inventory, or unequip it.
+
+\`\`\`ink
+# equip item <itemId> to <characterId>
+# unequip item <itemId> from <characterId>
+\`\`\``,
+                validation: z.union([
+                    z.tuple([
+                        z.literal("equip"),
+                        z.literal("item"),
+                        itemId,
+                        z.literal("to"),
+                        ownerId,
+                    ]),
+                    z.tuple([
+                        z.literal("unequip"),
+                        z.literal("item"),
+                        itemId,
+                        z.literal("from"),
+                        ownerId,
+                    ]),
+                ]),
             },
         );
     }
@@ -548,6 +589,9 @@ export function readVariable(key: string): number | boolean | undefined {
         if (rest === "money") return inventory.getMoney(owner);
         if (rest.startsWith("quantity_") && RegisteredItems.has(rest.slice(9))) {
             return inventory.getQuantity(owner, rest.slice(9));
+        }
+        if (rest.startsWith("equipped_") && RegisteredItems.has(rest.slice(9))) {
+            return equipment.isEquipped(owner, rest.slice(9));
         }
         if (rest.startsWith("category_")) {
             return inventory

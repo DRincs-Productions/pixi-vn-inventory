@@ -18,6 +18,9 @@ export type {
     ShopProductFilter,
     ShopTrade,
 } from "./interfaces/Shop";
+export { defineInventory } from "./defineInventory";
+export { registeredInventories } from "./initialInventories";
+export type { InitialInventory } from "./initialInventories";
 export { freezeList, freezeRecord } from "./mutable";
 export {
     default as RegisteredItems,

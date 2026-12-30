@@ -7,6 +7,7 @@ import {
     inventoryState,
     RegisteredItems,
     RegisteredShops,
+    registeredInventories,
     SUCCESS,
     validation,
 } from "@drincs/pixi-vn-inventory/registries";
@@ -22,6 +23,7 @@ export type InventoryChange =
           current: number;
       }
     | { type: "money"; ownerId: string; previous: number; current: number }
+    | { type: "equipment"; ownerId: string; itemId: string; equipped: boolean }
     | { type: "created"; ownerId: string }
     | { type: "removed"; ownerId: string };
 
@@ -57,10 +59,14 @@ const handlers: InventoryChangeHandler[] = [];
 
 // ── Owners ────────────────────────────────────────────────────────────────────
 
-/** The initial inventory of a shop not yet initialized in this game. */
-function initialEntry(shopId: string): InventoryEntry {
-    const shop = RegisteredShops.get(shopId);
-    if (!shop) return EMPTY_ENTRY;
+/** The initial inventory of an owner not yet initialized in this game. */
+function initialEntry(ownerId: string): InventoryEntry {
+    const shop = RegisteredShops.get(ownerId);
+    if (!shop) {
+        // A definition applies only once its character is registered.
+        const initial = RegisteredCharacters.has(ownerId) && registeredInventories.get(ownerId);
+        return initial || EMPTY_ENTRY;
+    }
     const items: Record<string, number> = {};
     for (const [itemId, quantity] of Object.entries(shop.initialItems ?? {})) {
         if (quantity > 0) items[itemId] = quantity;
@@ -69,18 +75,18 @@ function initialEntry(shopId: string): InventoryEntry {
 }
 
 /**
- * The effective entries of a state: stored owners plus registered shops not yet initialized
- * (which read as their initial configuration). Empty entries are left out.
+ * The effective entries of a state: stored owners plus the shops and characters not yet
+ * initialized (which read as their initial inventory). Empty entries are left out.
  */
 export function effectiveEntries(
     owners: Readonly<Record<string, InventoryEntry>>,
     initialized: { has(id: string): boolean },
 ): Record<string, InventoryEntry> {
     const result: Record<string, InventoryEntry> = { ...owners };
-    for (const shopId of RegisteredShops.keys()) {
-        if (result[shopId] || initialized.has(shopId)) continue;
-        const entry = initialEntry(shopId);
-        if (!isEmptyEntry(entry)) result[shopId] = entry;
+    for (const ownerId of [...RegisteredShops.keys(), ...registeredInventories.keys()]) {
+        if (result[ownerId] || initialized.has(ownerId)) continue;
+        const entry = initialEntry(ownerId);
+        if (!isEmptyEntry(entry)) result[ownerId] = entry;
     }
     return result;
 }
@@ -93,16 +99,17 @@ function currentOwners(): Readonly<Record<string, InventoryEntry>> {
     return draft ? draft.owners : inventoryState.owners;
 }
 
-function isInitialized(shopId: string): boolean {
-    return draft ? draft.initialized.has(shopId) : inventoryState.initializedShops.includes(shopId);
+function isInitialized(ownerId: string): boolean {
+    return draft
+        ? draft.initialized.has(ownerId)
+        : inventoryState.initializedOwners.includes(ownerId);
 }
 
 /** The current (staged, when inside a transaction) inventory of an owner. Never mutate it. */
 export function readEntry(ownerId: string): InventoryEntry {
     const stored = currentOwners()[ownerId];
     if (stored) return stored;
-    if (RegisteredShops.has(ownerId) && !isInitialized(ownerId)) return initialEntry(ownerId);
-    return EMPTY_ENTRY;
+    return isInitialized(ownerId) ? EMPTY_ENTRY : initialEntry(ownerId);
 }
 
 /** All current effective entries. */
@@ -233,11 +240,13 @@ function requireDraft(): Draft {
     return draft;
 }
 
-function writeEntry(ownerId: string, entry: InventoryEntry) {
+function writeEntry(ownerId: string, { money, items, equipped }: InventoryEntry) {
     const current = requireDraft();
-    current.owners[ownerId] = entry;
+    // An item that left the inventory is not equipped any more.
+    const kept = equipped?.filter((itemId) => items[itemId]) ?? [];
+    current.owners[ownerId] = { money, items, ...(kept.length > 0 && { equipped: kept }) };
     current.touched.add(ownerId);
-    if (RegisteredShops.has(ownerId)) current.initialized.add(ownerId);
+    current.initialized.add(ownerId);
 }
 
 /** Set the quantity of an item, after checking the limits. */
@@ -250,7 +259,7 @@ export function writeQuantity(ownerId: string, itemId: string, quantity: number)
     const items = { ...entry.items };
     if (quantity === 0) delete items[itemId];
     else items[itemId] = quantity;
-    writeEntry(ownerId, { money: entry.money, items });
+    writeEntry(ownerId, { ...entry, items });
     return SUCCESS;
 }
 
@@ -261,15 +270,20 @@ export function writeMoney(ownerId: string, amount: number): InventoryResult {
     }
     const entry = readEntry(ownerId);
     if (entry.money === amount) return SUCCESS;
-    writeEntry(ownerId, { money: amount, items: entry.items });
+    writeEntry(ownerId, { ...entry, money: amount });
     return SUCCESS;
 }
 
-/** Empty an inventory (money and items) and mark the shop as initialized. */
+/** Replace the equipped items of an owner (already validated). */
+export function writeEquipped(ownerId: string, equipped: string[]): void {
+    writeEntry(ownerId, { ...readEntry(ownerId), equipped });
+}
+
+/** Empty an inventory (money and items) and mark the owner as initialized. */
 export function writeEmpty(ownerId: string): InventoryResult {
     const entry = readEntry(ownerId);
-    const isUninitializedShop = RegisteredShops.has(ownerId) && !isInitialized(ownerId);
-    if (isEmptyEntry(entry) && !isUninitializedShop) return SUCCESS;
+    const hasInitial = RegisteredShops.has(ownerId) || registeredInventories.has(ownerId);
+    if (isEmptyEntry(entry) && (!hasInitial || isInitialized(ownerId))) return SUCCESS;
     writeEntry(ownerId, { money: 0, items: {} });
     return SUCCESS;
 }
@@ -283,7 +297,7 @@ export function inTransaction(): boolean {
 function newDraft(): Draft {
     return {
         owners: { ...inventoryState.owners },
-        initialized: new Set(inventoryState.initializedShops),
+        initialized: new Set(inventoryState.initializedOwners),
         touched: new Set(),
     };
 }
@@ -409,7 +423,7 @@ function commitDraft(staged: Draft) {
     if (staged.touched.size === 0) return;
     const before = readCommittedEntries();
     const owners = { ...staged.owners };
-    // Empty inventories are pruned; shops stay marked as initialized.
+    // Empty inventories are pruned; owners stay marked as initialized.
     for (const ownerId of staged.touched) {
         const entry = owners[ownerId];
         if (entry && isEmptyEntry(entry)) delete owners[ownerId];
@@ -421,7 +435,7 @@ function commitDraft(staged: Draft) {
 }
 
 export function readCommittedEntries(): Record<string, InventoryEntry> {
-    const initialized = new Set(inventoryState.initializedShops);
+    const initialized = new Set(inventoryState.initializedOwners);
     return effectiveEntries(inventoryState.owners, initialized);
 }
 
@@ -455,6 +469,16 @@ export function diffEntries(
             const a = previousEntry.items[itemId] ?? 0;
             const b = currentEntry.items[itemId] ?? 0;
             if (a !== b) changes.push({ type: "items", ownerId, itemId, previous: a, current: b });
+        }
+        const equipmentIds = new Set([
+            ...(previousEntry.equipped ?? []),
+            ...(currentEntry.equipped ?? []),
+        ]);
+        for (const itemId of equipmentIds) {
+            const equipped = currentEntry.equipped?.includes(itemId) ?? false;
+            if (equipped !== (previousEntry.equipped?.includes(itemId) ?? false)) {
+                changes.push({ type: "equipment", ownerId, itemId, equipped });
+            }
         }
         if (previous && !current) changes.push({ type: "removed", ownerId });
     }
